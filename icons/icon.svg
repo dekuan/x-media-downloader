@@ -10,6 +10,7 @@
     </linearGradient>
   </defs>
   <rect width="128" height="128" rx="30" fill="url(#tile)"/>
-  <path fill="#fff" d="M25 20h24l17 21 18-21h20L76 53l25 30H77L63 65 48 83H27l26-31Z"/>
-  <path fill="url(#arrow)" d="M32 94h24V83l8-10 8 10v11h24l-32 23Z"/>
+  <!-- X logo from https://about.x.com/en/who-we-are/brand-toolkit -->
+  <path transform="translate(28 12) scale(.06)" d="M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 619.934L144.011 79.6944H306.615L611.412 515.685L658.88 583.579L1055.08 1150.3H892.476L569.165 687.854V687.828Z" fill="white"/>
+  <path fill="url(#arrow)" d="M34 95h22V78h16v17h22l-30 24Z"/>
 </svg>
