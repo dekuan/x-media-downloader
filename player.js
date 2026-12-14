@@ -120,6 +120,21 @@
     if (['Space', 'KeyK', 'MediaPlayPause', 'MediaPause'].includes(event.code)) release();
   }, true);
 
+  // X sometimes targets a transparent layer above the seek bar. Reserve
+  // the entire strip, including the hit area above the visible track.
+  function inControlBar(video, y) {
+    const bounds = video.getBoundingClientRect();
+    let top = bounds.bottom - Math.min(80, bounds.height * 0.4);
+    const player = playerFor(video);
+    for (const slider of player?.querySelectorAll('[role="slider"], input[type="range"]') || []) {
+      const track = slider.getBoundingClientRect();
+      if (track.width >= bounds.width * 0.4 && track.top > bounds.top + bounds.height / 2) {
+        top = Math.min(top, track.top - 14);
+      }
+    }
+    return y >= top;
+  }
+
   function videoAt(event, down = false) {
     const target = event.target;
     if (!(target instanceof Element) || event.button !== 0 || (!down && event.detail === 0) ||
@@ -132,6 +147,7 @@
     const bounds = video.getBoundingClientRect();
     const {clientX: x, clientY: y} = event;
     if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) return;
+    if (inControlBar(video, y)) return;
 
     // X can put a transparent click surface over the entire video.
     for (let node = target; node && node !== player && node !== video; node = node.parentElement) {
@@ -156,6 +172,14 @@
     if (event.type === 'pointerdown') {
       const video = videoAt(event, true);
       press = video && {video, wantPlay: video.paused};
+      if (!press && event.target instanceof Element) {
+        const native = playerFor(event.target)?.querySelector('video');
+        if (native) {
+          clearTimeout(pending.get(native)?.timer);
+          pending.delete(native);
+          if (current?.video === native && inControlBar(native, event.clientY)) release();
+        }
+      }
     }
     if (press && videoAt(event, true) === press.video) event.stopImmediatePropagation();
   }
@@ -178,7 +202,8 @@
       }
     }
     const video = videoAt(event);
-    if (!video) return;
+    // A drag that started on the timeline can end over the picture.
+    if (!video || press?.video !== video) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.type === 'dblclick') return;
@@ -201,7 +226,7 @@
       return;
     }
     if (first) clearTimeout(first.timer);
-    const wantPlay = press?.video === video ? press.wantPlay : video.paused;
+    const wantPlay = press.wantPlay;
     const point = {bubbles: true, clientX: event.clientX, clientY: event.clientY};
     event.target.dispatchEvent(new PointerEvent('pointermove', {...point, pointerType: 'mouse'}));
     event.target.dispatchEvent(new MouseEvent('mousemove', point));
