@@ -21,6 +21,12 @@ No build tools or dependencies are required.
 
 A **check mark** means Chrome accepted all download requests. An **exclamation mark** means at least one download failed to start. Check which files you already have before trying again.
 
+## Video controls
+
+Click the video surface once to play or pause. Double-click to enter full screen, then double-click again or press **Esc** to return to the post. A single click takes about a third of a second to distinguish it from a double-click.
+
+The current video keeps playing while you move the pointer or scroll with part of the player still visible. Click once to pause it yourself.
+
 ## Supported media
 
 | Post attachment | What you get |

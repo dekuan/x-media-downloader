@@ -24,7 +24,7 @@
   "content_scripts": [
     {
       "matches": ["https://x.com/*", "https://twitter.com/*", "https://www.x.com/*", "https://www.twitter.com/*"],
-      "world": "MAIN", "run_at": "document_start", "js": ["videos.js"]
+      "world": "MAIN", "run_at": "document_start", "js": ["videos.js", "player.js"]
     },
     {
       "matches": ["https://x.com/*", "https://twitter.com/*", "https://www.x.com/*", "https://www.twitter.com/*"],
