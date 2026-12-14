@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "X-Media-Downloader",
+  "version": "1.0.0",
+  "description": "在推文下方保存原图和可用的最高码率 MP4。",
+  "permissions": ["downloads"],
+  "background": {"service_worker": "save.js"},
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*", "https://www.x.com/*", "https://www.twitter.com/*"],
+      "world": "MAIN", "run_at": "document_start", "js": ["videos.js"]
+    },
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*", "https://www.x.com/*", "https://www.twitter.com/*"],
+      "run_at": "document_start", "js": ["buttons.js"]
+    }
+  ]
+}
