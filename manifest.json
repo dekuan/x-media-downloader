@@ -3,6 +3,22 @@
   "name": "X-Media-Downloader",
   "version": "1.0.0",
   "description": "在推文下方保存原图和可用的最高码率 MP4。",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/16.png",
+      "24": "icons/24.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "64": "icons/64.png",
+      "128": "icons/128.png"
+    }
+  },
   "permissions": ["downloads"],
   "background": {"service_worker": "save.js"},
   "content_scripts": [
