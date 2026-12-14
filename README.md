@@ -2,46 +2,43 @@
 
 # X-Media-Downloader
 
-Save photos and MP4 videos from X (Twitter) posts in desktop Chrome. Click the **blue download arrow** at the right end of a post’s action bar to save all supported attachments in that post.
+Save photos and videos from X (Twitter) in desktop Chrome. One click on the **blue download arrow** under a post saves each supported attachment as a separate file.
 
 ## Install in Chrome
 
-1. Clone this repository or choose **Code → Download ZIP** on the repository page and extract the ZIP.
-2. Keep the project folder in a permanent location. Chrome loads the extension directly from this folder.
-3. Open `chrome://extensions/` in Chrome and turn on **Developer mode**.
-4. Click **Load unpacked** and select the folder containing [manifest.json](manifest.json), `buttons.js`, and `save.js` together.
-5. Confirm that **X-Media-Downloader** appears in the extension list. Refresh any open X tabs.
+1. Clone or download this repository. Keep the project folder in a permanent location because Chrome loads the extension directly from it.
+2. Open `chrome://extensions/` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder that contains [manifest.json](manifest.json).
+4. Refresh any open X tabs.
 
-No build step or package installation is required.
+No build tools or dependencies are required.
 
-> [!WARNING]
-> The ZIP inside `docs/` is an archived third-party extension with known privacy concerns. Leave it closed. The current extension does not use it.
+## Download media
 
-## Download a post’s media
+1. Open [X](https://x.com/) and find a post with a photo or video.
+2. Click the **blue arrow** at the far right of the row with **Reply**, **Repost**, **Like**, and **Share**. If Chrome asks to download multiple files, allow it to save all attachments.
+3. Open `chrome://downloads/` to check progress or find your files. Their names start with `X-`.
 
-1. Open [X](https://x.com/) and find a post with photos or a video.
-2. Look along the row with **Reply**, **Repost**, **Like**, and **Share**. Click the small blue arrow at the far right. The Chrome toolbar icon has no download menu.
-3. For a post with several attachments, one click starts a separate download for each detected file. If Chrome asks about multiple downloads, allow them to save the entire set.
-4. Open `chrome://downloads/` to check progress or locate the saved files. Filenames begin with `X-` and follow your Chrome download settings.
-
-A **check mark** means Chrome accepted all download requests. An **exclamation mark** means at least one request failed to start. Check which files were saved before retrying.
+A **check mark** means Chrome accepted all download requests. An **exclamation mark** means at least one download failed to start. Check which files you already have before trying again.
 
 ## Supported media
 
-| Media | What gets saved |
+| Post attachment | What you get |
 | --- | --- |
-| Photos | The original-size image requested from X. |
-| Videos | The highest-bitrate MP4 found in the post metadata, or a direct MP4 available in the player. |
-| Animated GIF posts | An MP4 file when X provides the animation as video. |
+| Photo | The original-size image requested from X |
+| Video | The highest-bitrate MP4 available in the post metadata or a direct MP4 from the player |
+| Animated GIF | An MP4 when X serves the animation as video |
 
-The extension skips direct messages and chat. Posts that only offer streaming video without a direct MP4 are unsupported.
+The extension skips direct messages and chats. Streaming videos require a direct MP4 link to download.
 
 ## Updates and troubleshooting
 
-- **After updating the files**, open `chrome://extensions/`, click the reload icon on the **X-Media-Downloader** card, then refresh your X tabs.
-- **If the arrow is missing**, open the post on its own page and refresh it. The arrow appears only when the extension detects a supported media URL. Try a photo post to check the installation.
-- **If Chrome cannot load the extension**, confirm that the selected folder contains `manifest.json` directly. If you moved the folder, use **Load unpacked** again from its new location.
+- **Updated the extension?** Open `chrome://extensions/`, click **Reload** on the X-Media-Downloader card, then refresh your X tabs.
+- **Missing download arrow?** Open the post in its own tab and refresh it. The arrow appears only when the extension detects supported media. Try a photo post to check your installation.
+- **Chrome cannot load the extension?** Check that `manifest.json` is directly inside the folder you selected. If you moved the folder, use **Load unpacked** again from its new location.
 
 ## Permissions and privacy
 
-The content scripts run on HTTPS pages at `x.com` and `twitter.com`, including their `www` variants. They read media URLs from the page and from responses X already requested. The extension uses Chrome’s `downloads` permission to save files from `pbs.twimg.com` and `video.twimg.com` when you click the arrow. It has no analytics or external download service.
+The extension runs on HTTPS pages at `x.com` and `twitter.com`, including their `www` variants. It finds media links in the page and in data X already requested.
+
+When you click the arrow, the extension uses Chrome’s `downloads` permission to save files directly from `pbs.twimg.com` and `video.twimg.com`. It uses no analytics or third-party download service.
