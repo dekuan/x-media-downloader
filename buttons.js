@@ -34,10 +34,10 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'x-local-save';
-    button.style.cssText = 'display:flex;align-self:center;order:1;flex:none;position:relative;margin:0 0 0 8px;padding:0;border:0;background:transparent;color:#77ba99;cursor:pointer';
+    button.style.cssText = 'display:flex;align-self:center;order:1;flex:none;position:relative;margin:0 0 0 8px;padding:0;border:0;background:transparent;color:#1ea5ff;cursor:pointer';
     const halo = document.createElement('span');
     halo.style.cssText = 'position:absolute;inset:-8px;border-radius:50%;transition:background-color .2s';
-    button.onmouseenter = () => halo.style.backgroundColor = 'rgba(119,186,153,.2)';
+    button.onmouseenter = () => halo.style.backgroundColor = 'rgba(30,165,255,.2)';
     button.onmouseleave = () => halo.style.backgroundColor = '';
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
