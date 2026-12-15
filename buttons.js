@@ -29,6 +29,27 @@
   }
 
   const arrow = 'M11.99 16l-5.7-5.7L7.7 8.88l3.29 3.3V2.59h2v9.59l3.3-3.3 1.41 1.42-5.71 5.7zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z';
+  function showSpinner(button) {
+    const spinner = document.createElement('span');
+    spinner.setAttribute('aria-hidden', 'true');
+    spinner.style.cssText = 'position:absolute;inset:5%;pointer-events:none;animation:none';
+    const trail = document.createElement('span');
+    trail.style.cssText = 'position:absolute;inset:0;border-radius:50%;' +
+      'background:conic-gradient(transparent 0deg,currentColor 324deg,transparent 324deg);' +
+      'mask:radial-gradient(closest-side,transparent 73%,black 76%)';
+    const head = document.createElement('span');
+    head.style.cssText = 'position:absolute;inset:0 0 auto 0;margin:auto;width:12.5%;height:12.5%;' +
+      'border-radius:50%;background:currentColor;transform-origin:50% 400%;transform:rotate(-36deg)';
+    spinner.append(trail, head);
+    button.append(spinner);
+    const rotation = spinner.animate([{transform: 'rotate(0deg)'}, {transform: 'rotate(360deg)'}],
+      {duration: 950, easing: 'linear', iterations: Infinity});
+    return () => {
+      rotation.cancel();
+      spinner.remove();
+    };
+  }
+
   function makeButton(group) {
     const size = group.querySelector('svg')?.getBoundingClientRect().width || 18;
     const button = document.createElement('button');
@@ -37,8 +58,11 @@
     button.style.cssText = 'display:flex;align-self:center;order:1;flex:none;position:relative;margin:0 0 0 8px;padding:0;border:0;background:transparent;color:#1ea5ff;cursor:pointer';
     const halo = document.createElement('span');
     halo.style.cssText = 'position:absolute;inset:-8px;border-radius:50%;transition:background-color .2s';
-    button.onmouseenter = () => halo.style.backgroundColor = 'rgba(30,165,255,.2)';
-    button.onmouseleave = () => halo.style.backgroundColor = '';
+    function updateHalo() {
+      halo.style.backgroundColor = button.disabled ? 'rgba(128,140,152,.14)'
+        : button.matches(':hover') ? 'rgba(30,165,255,.2)' : '';
+    }
+    button.onmouseenter = button.onmouseleave = updateHalo;
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 24 24');
@@ -55,17 +79,27 @@
       e.stopPropagation();
       if (!e.isTrusted || button.disabled) return;
       button.disabled = true;
-      button.style.opacity = '0.5';
+      button.style.cursor = 'wait';
+      button.setAttribute('aria-busy', 'true');
+      button.title = '正在启动下载…';
+      updateHalo();
+      svg.style.visibility = 'hidden';
+      const stopSpinner = showSpinner(button);
       const urls = button.urls;
       const results = await Promise.allSettled(urls.map(async url => chrome.runtime.sendMessage({url})));
       const ok = results.every(result => result.status === 'fulfilled' && result.value);
-      button.style.opacity = '1';
+      stopSpinner();
+      svg.style.visibility = '';
+      button.removeAttribute('aria-busy');
+      button.style.cursor = 'default';
       path.setAttribute('d', ok ? 'M9 16 4 11l-2 2 7 7L22 6l-2-2Z' : 'M11 4h2v11h-2zM11 18h2v2h-2z');
       button.title = ok ? '已开始下载' : '下载未全部启动，请刷新重试';
       setTimeout(() => {
         path.setAttribute('d', arrow);
         button.title = button.getAttribute('aria-label');
         button.disabled = false;
+        button.style.cursor = 'pointer';
+        updateHalo();
       }, 1800);
     };
     group.append(button);
@@ -94,7 +128,7 @@
       button.urls = urls;
       const label = urls.length > 1 ? `下载全部媒体（${urls.length}）`
         : urls[0].startsWith('https://video.') ? '下载视频' : '下载原图';
-      button.title = label;
+      if (!button.disabled) button.title = label;
       button.setAttribute('aria-label', label);
     }
   }
