@@ -1,5 +1,5 @@
 (() => {
-  const playerSelector = '[data-testid="videoPlayer"], [data-testid="videoComponent"]';
+  const playerSelector = '[data-testid="videoPlayer"], [data-testid="videoComponent"], [role="group"]:has(video)';
   const controls = 'button, input, select, a[href], [role="slider"], [role="menu"], [role="menuitem"], [role="switch"], [contenteditable="true"]';
   const pending = new WeakMap();
   const firstClicks = new WeakMap();
@@ -23,7 +23,8 @@
   function playerFor(element) {
     const inner = element.closest(playerSelector);
     const outer = inner?.parentElement?.closest(playerSelector);
-    return outer && outer.querySelectorAll('video').length === 1 ? outer : inner;
+    return outer?.matches('[data-testid="videoComponent"], [data-testid="videoPlayer"]') &&
+      outer.querySelectorAll('video').length === 1 ? outer : inner;
   }
 
   function isControl(button, video) {
@@ -163,15 +164,19 @@
     const bounds = video.getBoundingClientRect();
     const {clientX: x, clientY: y} = event;
     if (x < bounds.left || x >= bounds.right || y < bounds.top || y >= bounds.bottom) return;
+    // X now covers the picture with a "View media" button. Its default
+    // click opens the media viewer. Only pass actual controls through.
+    const overlay = target.closest('button, [role="button"]');
+    const viewMedia = overlay && /^(view media|查看媒体|查看媒體)$/i.test(overlay.ariaLabel || '');
     if (inControlBar(video, y)) return;
 
     // X can put a transparent click surface over the entire video.
     for (let node = target; node && node !== player && node !== video; node = node.parentElement) {
-      if (node.matches(controls)) return;
-      if (node.matches('[role="button"]')) {
+      if (node.matches('button, [role="button"]')) {
+        if (node === overlay && viewMedia) continue;
         const rect = node.getBoundingClientRect();
         if (rect.width < bounds.width * 0.9 || rect.height < bounds.height * 0.9) return;
-      }
+      } else if (node.matches(controls)) return;
     }
     return video;
   }
@@ -225,7 +230,7 @@
     if (event.type === 'dblclick') return;
 
     const first = pending.get(video);
-    if (first && Math.hypot(event.clientX - first.x, event.clientY - first.y) <= 8) {
+    if (event.detail === 2 && first && Math.hypot(event.clientX - first.x, event.clientY - first.y) <= 8) {
       clearTimeout(first.timer);
       pending.delete(video);
       release();
