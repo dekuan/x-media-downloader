@@ -17,13 +17,13 @@ No build tools or dependencies are required.
 
 1. Open [X](https://x.com/) and find a post with a photo or video.
 2. Click the **blue arrow** at the far right of the row with **Reply**, **Repost**, **Like**, and **Share**. If Chrome asks to download multiple files, allow it to save all attachments.
-3. Open `chrome://downloads/` to check progress or find your files. Their names start with `X-`.
+3. Open `chrome://downloads/` to check progress or find your files. Filenames use the beginning of the post text, with a number for each attachment in a set. For posts without text, the extension uses the author and post ID when available.
 
 A **check mark** means Chrome accepted all download requests. An **exclamation mark** means at least one download failed to start. Check which files you already have before trying again.
 
 ## Video controls
 
-Click the video surface once to play or pause. Double-click to enter full screen, then double-click again or press **Esc** to return to the post. A single click takes about a third of a second to distinguish it from a double-click.
+The first click on a muted video turns on sound and keeps it playing. If the volume is zero, it starts at 25%. Subsequent clicks toggle playback. Double-click to enter full screen, then double-click again or press **Esc** to return to the post. A single click takes about a third of a second to distinguish it from a double-click.
 
 The current video keeps playing while you move the pointer or scroll with part of the player still visible. Click once to pause it yourself.
 
@@ -45,6 +45,6 @@ The extension skips direct messages and chats. Streaming videos require a direct
 
 ## Permissions and privacy
 
-The extension runs on HTTPS pages at `x.com` and `twitter.com`, including their `www` variants. It finds media links in the page and in data X already requested.
+The extension runs on HTTPS pages at `x.com` and `twitter.com`, including their `www` variants. It finds media links in the page and in data X already requested. It uses post text locally to name downloaded files.
 
 When you click the arrow, the extension uses Chrome’s `downloads` permission to save files directly from `pbs.twimg.com` and `video.twimg.com`. It uses no analytics or third-party download service.

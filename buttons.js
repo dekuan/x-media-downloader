@@ -1,6 +1,6 @@
 (() => {
   const videos = new Map();
-  const key = src => src.split('?')[0];
+  const key = src => src.split('?')[0].replace(/\.(jpg|jpeg|webp|png)$/i, '');
   document.addEventListener('x-local-mp4', event => {
     try {
       const [poster, url] = JSON.parse(event.detail);
@@ -15,7 +15,13 @@
     const urls = new Set();
     for (const el of tweet.querySelectorAll('img[src],video')) {
       const src = el.poster || el.src || '';
-      if (videos.has(key(src))) urls.add(videos.get(key(src)));
+      if (!videos.has(key(src)) && /_thumb\//.test(src)) {
+        el.dispatchEvent(new Event('x-local-player'));
+      }
+      if (videos.has(key(src))) {
+        urls.add(videos.get(key(src)));
+        continue;
+      }
       if (/^https:\/\/video\.twimg\.com\/[^?]+\.mp4(\?|$)/.test(el.src)) urls.add(el.src);
       if (!/^https:\/\/pbs\.twimg\.com\/media\//.test(src)) continue;
       const u = new URL(src);
@@ -29,6 +35,19 @@
   }
 
   const arrow = 'M11.99 16l-5.7-5.7L7.7 8.88l3.29 3.3V2.59h2v9.59l3.3-3.3 1.41 1.42-5.71 5.7zM21 15l-.02 3.51c0 1.38-1.12 2.49-2.5 2.49H5.5C4.11 21 3 19.88 3 18.5V15h2v3.5c0 .28.22.5.5.5h12.98c.28 0 .5-.22.5-.5L19 15h2z';
+  function postInfo(button) {
+    const tweet = button.post;
+    const text = tweet.querySelector('[data-testid="tweetText"]') ||
+      [...tweet.querySelectorAll('div[dir="auto"]')].find(el =>
+        !el.closest('a,button,[role="group"],[role="link"]') && el.textContent.trim());
+    const body = text?.cloneNode(true);
+    body?.querySelectorAll('img[alt]').forEach(img => img.replaceWith(img.alt));
+    body?.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+    const link = tweet?.querySelector('time')?.closest('a') || tweet?.querySelector('a[href*="/status/"]');
+    const post = link?.pathname?.match(/^\/(\w+)\/status\/(\d+)/);
+    return {text: body?.textContent || '', fallback: post ? '@' + post[1] + '-' + post[2] : 'X'};
+  }
+
   function showSpinner(button) {
     const spinner = document.createElement('span');
     spinner.setAttribute('aria-hidden', 'true');
@@ -86,7 +105,9 @@
       svg.style.visibility = 'hidden';
       const stopSpinner = showSpinner(button);
       const urls = button.urls;
-      const results = await Promise.allSettled(urls.map(async url => chrome.runtime.sendMessage({url})));
+      const info = postInfo(button);
+      const results = await Promise.allSettled(urls.map(async (url, i) =>
+        chrome.runtime.sendMessage({url, ...info, index: urls.length > 1 ? i + 1 : 0})));
       const ok = results.every(result => result.status === 'fulfilled' && result.value);
       stopSpinner();
       svg.style.visibility = '';
@@ -112,18 +133,27 @@
       document.querySelectorAll('.x-local-save').forEach(row => row.remove());
       return;
     }
-    for (const tweet of document.querySelectorAll('article[data-testid="tweet"]')) {
-      const group = tweet.querySelector('[data-testid="reply"]')?.closest('[role="group"]')
-        || tweet.querySelector('[role="group"]');
-      let button = tweet.querySelector('.x-local-save');
-      if (button && button.parentElement !== group) {
-        button.remove();
-        button = null;
+    for (const group of document.querySelectorAll('[role="group"]')) {
+      // The detail page's main post may have no article or test IDs.
+      if (!group.querySelector('[data-testid="reply"]') &&
+          !(group.querySelector('button[aria-pressed]') && group.querySelectorAll('button').length >= 3)) continue;
+      let tweet = group.closest('article[data-testid="tweet"]');
+      if (!tweet) {
+        tweet = group.parentElement;
+        while (tweet && !tweet.querySelector('a[href*="/status/"]')) {
+          if (tweet.matches('article,li,main,[role="listitem"],[role="list"]')) {
+            tweet = null;
+            break;
+          }
+          tweet = tweet.parentElement;
+        }
+        if (!tweet || tweet.querySelectorAll('a[href$="/analytics"]').length > 1) continue;
       }
-      if (!group) continue;
+      let button = group.querySelector(':scope > .x-local-save');
       const urls = media(tweet);
       if (!urls.length) { button?.remove(); continue; }
       button ??= makeButton(group);
+      button.post = tweet;
       if (button.urls?.join('\n') === urls.join('\n')) continue;
       button.urls = urls;
       const label = urls.length > 1 ? `下载全部媒体（${urls.length}）`

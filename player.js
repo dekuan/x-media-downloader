@@ -2,6 +2,7 @@
   const playerSelector = '[data-testid="videoPlayer"], [data-testid="videoComponent"]';
   const controls = 'button, input, select, a[href], [role="slider"], [role="menu"], [role="menuitem"], [role="switch"], [contenteditable="true"]';
   const pending = new WeakMap();
+  const firstClicks = new WeakMap();
 
   const privatePage = () => /^\/(?:messages|i\/chat|chat|dm)(?:\/|$)/i.test(location.pathname);
   const buttonSelector = 'button, [role="button"], [data-testid="playButton"], [data-testid="pauseButton"], [data-testid="videoPlayButton"], [data-testid="videoPauseButton"]';
@@ -30,7 +31,7 @@
       button.getBoundingClientRect().height < video.getBoundingClientRect().height * 0.9;
   }
 
-  function findControl(video, fullscreen = false) {
+  function findControl(video, kind = 'playback') {
     const bounds = video.getBoundingClientRect();
     // The controls can live outside the video wrapper. Match the bottom
     // control by its accessible name and position within this video.
@@ -38,7 +39,10 @@
       const candidates = [...root.querySelectorAll(buttonSelector)].filter(button => {
         if (button.disabled || button.getAttribute('aria-disabled') === 'true' ||
             !isControl(button, video)) return false;
-        if (fullscreen) {
+        if (kind === 'unmute') {
+          const label = button.getAttribute('aria-label') || button.title || '';
+          if (!/^(unmute|取消静音|解除静音|取消靜音|解除靜音|開啟音效|打开声音)(?:\s|$)/i.test(label)) return false;
+        } else if (kind === 'fullscreen') {
           const label = button.getAttribute('aria-label') || button.title || '';
           if (!/^(?:exit )?full ?screen$|^(?:退出)?全[屏螢幕]+$/i.test(label)) return false;
         } else if (!action(button)) return false;
@@ -97,7 +101,19 @@
     observer.observe(video);
   }
 
-  function toggle(video, wantPlay) {
+  function toggle(video, {wantPlay, silent}) {
+    const source = video.poster || video.currentSrc;
+    const first = firstClicks.get(video) !== source;
+    firstClicks.set(video, source);
+    if (first && silent) {
+      if (video.muted || video.volume === 0) {
+        const unmute = findControl(video, 'unmute');
+        if (unmute) unmute.click();
+        else video.muted = false;
+        if (video.volume === 0) video.volume = 0.25;
+      }
+      if (!wantPlay) return;
+    }
     const control = findControl(video);
     if (!control || action(control) !== (wantPlay ? 'play' : 'pause')) return;
     release(current?.video !== video);
@@ -171,7 +187,7 @@
     if (!event.isTrusted) return;
     if (event.type === 'pointerdown') {
       const video = videoAt(event, true);
-      press = video && {video, wantPlay: video.paused};
+      press = video && {video, wantPlay: video.paused, silent: video.muted || video.volume === 0};
       if (!press && event.target instanceof Element) {
         const native = playerFor(event.target)?.querySelector('video');
         if (native) {
@@ -213,7 +229,7 @@
       clearTimeout(first.timer);
       pending.delete(video);
       release();
-      const fullscreen = findControl(video, true);
+      const fullscreen = findControl(video, 'fullscreen');
       if (fullscreen) {
         fullscreen.click();
         return;
@@ -226,7 +242,7 @@
       return;
     }
     if (first) clearTimeout(first.timer);
-    const wantPlay = press.wantPlay;
+    const gesture = press;
     const point = {bubbles: true, clientX: event.clientX, clientY: event.clientY};
     event.target.dispatchEvent(new PointerEvent('pointermove', {...point, pointerType: 'mouse'}));
     event.target.dispatchEvent(new MouseEvent('mousemove', point));
@@ -234,7 +250,7 @@
     const timer = setTimeout(() => {
       pending.delete(video);
       if (!video.isConnected || (source && video.currentSrc !== source)) return;
-      toggle(video, wantPlay);
+      toggle(video, gesture);
     }, 320);
     pending.set(video, {timer, x: event.clientX, y: event.clientY});
   }
